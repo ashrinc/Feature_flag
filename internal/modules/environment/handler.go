@@ -8,7 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
-
+	"unicode/utf8"
+	
 	"flag_backend/internal/platform/response"
 )
 
@@ -99,6 +100,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Name string `json:"name"`
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&body); err != nil {
@@ -114,6 +116,10 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		response.WriteJSON(w, http.StatusBadRequest, response.Response{Success: false, Message: "Name must not be empty"})
 		return
 	}
+	if utf8.RuneCountInString(body.Name) > 50 {
+		response.WriteJSON(w, http.StatusBadRequest, response.Response{Success: false, Message: "Name must be at most 50 characters"})
+			return
+		}
 	environment, err := h.service.UpdateName(r.Context(), id, body.Name)
 	if errors.Is(err, ErrNotFound) {
 		response.WriteJSON(w, http.StatusNotFound, response.Response{Success: false, Message: "Environment not found"})
