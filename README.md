@@ -203,8 +203,8 @@ The backend exposes REST APIs for administrative operations and SDK integration.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/login` | Authenticate administrator |
-| POST | `/logout` | End administrator session |
+| POST | `/api/admin/login` | Authenticate administrator |
+| POST | `/api/admin/logout` | End administrator session |
 
 ### API Key Management
 
@@ -261,7 +261,7 @@ go mod download
 ### 4. Start the backend
 
 ```bash
-go run ./cmd/server
+go run ./cmd/api
 ```
 
 The backend will start using the configured application settings.
