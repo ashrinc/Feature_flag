@@ -93,8 +93,11 @@ func (r *Repository) Update(ctx context.Context, id string, name string, nameSet
 }
 
 func (r *Repository) Archive(ctx context.Context, id string) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil { return fmt.Errorf("begin archive feature tx: %w", err) }
+	defer tx.Rollback(ctx)
 	var archivedID string
-	err := r.db.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		UPDATE feature_definitions SET archived_at = CURRENT_TIMESTAMP
 		WHERE id = $1 AND archived_at IS NULL
 		RETURNING id
@@ -105,6 +108,10 @@ func (r *Repository) Archive(ctx context.Context, id string) error {
 	if err != nil {
 		return fmt.Errorf("archive feature: %w", err)
 	}
+	if _, err := tx.Exec(ctx, "UPDATE environments SET config_version = config_version + 1 WHERE id IN (SELECT environment_id FROM environment_feature_configs WHERE feature_id = $1)", id); err != nil {
+			return fmt.Errorf("bump environment config versions: %w", err)
+		}
+	if err := tx.Commit(ctx); err != nil { return fmt.Errorf("commit archive feature tx: %w", err) }
 	return nil
 }
 
